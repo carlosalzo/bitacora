@@ -827,9 +827,13 @@ function pendRow(m){
 }
 
 function abrirDesdeAviso(){
-  try{ const u=new URL(location.href); if(u.searchParams.get("cargar")!=="gasto") return;
+  // ?cargar=gasto|ingreso|cobrar|km — lo usan el aviso diario y el widget del celu
+  try{ const u=new URL(location.href), c=u.searchParams.get("cargar");
+    if(!["gasto","ingreso","cobrar","km"].includes(c)) return;
     u.searchParams.delete("cargar"); history.replaceState(history.state,"",u.pathname+u.search+u.hash);
-    setTimeout(()=>{ if(!S.setup) sheetMov(null,null,{tipo:"gasto"}); },60); }catch(e){}
+    setTimeout(()=>{ if(S.setup) return;
+      if(c==="km"){ const ids=vehIds(); if(!ids.length) sheetVeh(null); else if(ids.length===1) sheetKm(ids[0]); else setTab("vehiculos"); }
+      else sheetMov(null,null, c==="cobrar"?{tipo:"ingreso",estado:"pendiente"}:{tipo:c}); },60); }catch(e){}
 }
 /* ---------- Recordatorio diario (notificaciones push con Firebase Cloud Messaging) ---------- */
 const PUSH_HORAS=Array.from({length:18},(_,i)=>String(i+6).padStart(2,"0")+":00");
